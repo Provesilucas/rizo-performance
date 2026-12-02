@@ -11,14 +11,28 @@ import type { PeriodRange } from '@/interfaces';
 
 const DEFAULT_PERIOD: PeriodRange = 'this-month';
 
+/**
+ * Comerciais que não devem aparecer no painel (ex.: nomes genéricos ou
+ * inativos devolvidos pela API). Comparação por substring, sem acento/caixa.
+ */
+const HIDDEN_SALESPEOPLE = ['bruna', 'giovanna'];
+
 export const dashboardService = {
   getOverview: (period: PeriodRange = DEFAULT_PERIOD) =>
     getDataProvider().getDashboardOverview(period),
 };
 
 export const commercialService = {
-  getData: (period: PeriodRange = DEFAULT_PERIOD) =>
-    getDataProvider().getCommercialData(period),
+  getData: async (period: PeriodRange = DEFAULT_PERIOD) => {
+    const result = await getDataProvider().getCommercialData(period);
+    const salespeople = result.data.salespeople.filter(
+      (s) =>
+        !HIDDEN_SALESPEOPLE.some((hidden) =>
+          s.name.toLowerCase().includes(hidden),
+        ),
+    );
+    return { ...result, data: { ...result.data, salespeople } };
+  },
 };
 
 export const financialService = {
