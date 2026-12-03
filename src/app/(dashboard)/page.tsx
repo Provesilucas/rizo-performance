@@ -51,12 +51,6 @@ async function DashboardContent({ period }: { period: PeriodRange }) {
       influencersService.list(period),
     ]);
 
-  const monthInstances = overview.data.goalEvolution.month;
-  const monthSummary = (
-    monthInstances.find((i) => i.isCurrent) ??
-    monthInstances[monthInstances.length - 1]!
-  ).summary;
-
   const newContracts = overview.data.metrics.find(
     (m) => m.id === 'contratos-fechados',
   );
@@ -98,10 +92,9 @@ async function DashboardContent({ period }: { period: PeriodRange }) {
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
           label="Previsão do mês"
-          value={formatCurrencyCompact(monthSummary.projection)}
+          value={formatCurrencyCompact(overview.data.monthReceivablesForecast)}
           icon={CalendarClock}
-          delta={monthSummary.paceDiff}
-          deltaLabel="vs. ritmo esperado"
+          hint="parcelas do mês (recebidas + a vencer)"
         />
         <StatCard
           label="Novos contratos no mês"
@@ -128,11 +121,14 @@ async function DashboardContent({ period }: { period: PeriodRange }) {
         <CardHeader className="border-b border-border/60">
           <CardTitle>Faturamento da agência</CardTitle>
           <CardDescription>
-            Receita mensal — recebido x previsto, com comparativo do ano anterior.
+            Comissão recebida pela agência x valor bruto fechado, mês a mês.
           </CardDescription>
         </CardHeader>
         <CardContent className="pt-6">
-          <RevenueChart data={financial.data.monthlyRevenue} />
+          <RevenueChart
+            data={financial.data.monthlyRevenue}
+            variant="commission"
+          />
         </CardContent>
       </Card>
 

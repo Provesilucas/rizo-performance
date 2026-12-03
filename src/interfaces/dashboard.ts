@@ -71,4 +71,9 @@ export interface DashboardOverview {
    * mais recente. Ex.: `goalEvolution.semester = [S1 2026, S2 2026]`.
    */
   goalEvolution: Record<GoalRange, GoalPeriodInstance[]>;
+  /**
+   * Previsão do mês: soma das parcelas com vencimento no mês de referência
+   * (pagas + a vencer, inadimplentes excluídos). Alimenta o card homônimo.
+   */
+  monthReceivablesForecast: number;
 }

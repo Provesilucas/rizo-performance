@@ -15,6 +15,10 @@ export interface MonthlyRevenuePoint {
   contracts: number;
   /** Ticket médio do mês. */
   averageTicket: number;
+  /** Comissão da agência recebida no mês (parcelas pagas, sem inadimplência). */
+  agencyCommission: number;
+  /** Valor bruto fechado no mês (SUM valor_total por data de acordo). */
+  grossClosed: number;
 }
 
 /** Agregado de contas a receber por faixa de vencimento. */

@@ -308,4 +308,5 @@ const metrics: MetricCard[] = [
 export const dashboardOverviewMock: DashboardOverview = {
   metrics,
   goalEvolution,
+  monthReceivablesForecast: Math.round(realized * 1.35),
 };

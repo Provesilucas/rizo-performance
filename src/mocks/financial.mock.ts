@@ -1,6 +1,6 @@
 import type { FinancialData, MonthlyRevenuePoint } from '@/interfaces';
 
-const monthlyRevenue: MonthlyRevenuePoint[] = [
+const baseMonthlyRevenue = [
   {
     label: 'Fev',
     date: '2026-02-01',
@@ -56,6 +56,13 @@ const monthlyRevenue: MonthlyRevenuePoint[] = [
     averageTicket: 68_000,
   },
 ];
+
+/** Deriva comissão da agência (~14%) e valor fechado bruto (~1,6x) por mês. */
+const monthlyRevenue: MonthlyRevenuePoint[] = baseMonthlyRevenue.map((m) => ({
+  ...m,
+  agencyCommission: Math.round(m.received * 0.14),
+  grossClosed: Math.round(m.received * 1.6),
+}));
 
 export const financialDataMock: FinancialData = {
   monthlyRevenue,

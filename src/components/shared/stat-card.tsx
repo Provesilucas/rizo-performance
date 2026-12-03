@@ -10,6 +10,8 @@ interface StatCardProps {
   icon?: LucideIcon;
   delta?: number;
   deltaLabel?: string;
+  /** Subtítulo neutro (sem seta de variação). Ignorado se houver `delta`. */
+  hint?: string;
   invertDelta?: boolean;
   className?: string;
 }
@@ -24,6 +26,7 @@ export function StatCard({
   icon: IconComp,
   delta,
   deltaLabel,
+  hint,
   invertDelta,
   className,
 }: StatCardProps) {
@@ -40,13 +43,15 @@ export function StatCard({
       <p className="mt-3 text-2xl font-medium tabular-nums tracking-tight text-foreground">
         {value}
       </p>
-      {delta !== undefined && (
+      {delta !== undefined ? (
         <div className="mt-2 flex items-center gap-2">
           <TrendPill value={delta} invert={invertDelta} />
           {deltaLabel && (
             <span className="text-xs text-muted-foreground">{deltaLabel}</span>
           )}
         </div>
+      ) : (
+        hint && <p className="mt-2 text-xs text-muted-foreground">{hint}</p>
       )}
     </Card>
   );
