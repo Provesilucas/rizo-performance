@@ -17,6 +17,17 @@ const DEFAULT_PERIOD: PeriodRange = 'this-month';
  */
 const HIDDEN_SALESPEOPLE = ['bruna', 'giovanna'];
 
+/**
+ * Influenciadores a excluir das listas e distribuições do front (ex.: a
+ * influenciadora da própria casa, que distorce rankings e totais).
+ * Observação: os agregados de agência (faturamento, comissão, previsão) são
+ * calculados no servidor e ainda incluem essas pessoas — isso é no dev.
+ */
+const HIDDEN_INFLUENCERS = ['yasmin castilho'];
+
+const isHiddenInfluencer = (name: string) =>
+  HIDDEN_INFLUENCERS.some((hidden) => name.toLowerCase().includes(hidden));
+
 export const dashboardService = {
   getOverview: (period: PeriodRange = DEFAULT_PERIOD) =>
     getDataProvider().getDashboardOverview(period),
@@ -36,8 +47,13 @@ export const commercialService = {
 };
 
 export const financialService = {
-  getData: (period: PeriodRange = DEFAULT_PERIOD) =>
-    getDataProvider().getFinancialData(period),
+  getData: async (period: PeriodRange = DEFAULT_PERIOD) => {
+    const result = await getDataProvider().getFinancialData(period);
+    const revenueByInfluencer = result.data.revenueByInfluencer.filter(
+      (item) => !isHiddenInfluencer(item.name),
+    );
+    return { ...result, data: { ...result.data, revenueByInfluencer } };
+  },
 };
 
 export const contractsService = {
@@ -51,8 +67,11 @@ export const receivablesService = {
 };
 
 export const influencersService = {
-  list: (period: PeriodRange = DEFAULT_PERIOD) =>
-    getDataProvider().getInfluencers(period),
+  list: async (period: PeriodRange = DEFAULT_PERIOD) => {
+    const result = await getDataProvider().getInfluencers(period);
+    const data = result.data.filter((i) => !isHiddenInfluencer(i.name));
+    return { ...result, data };
+  },
 };
 
 export const brandsService = {
