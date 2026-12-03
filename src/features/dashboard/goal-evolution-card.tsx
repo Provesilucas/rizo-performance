@@ -6,6 +6,7 @@ import {
   ChevronRight,
   GitCompareArrows,
   Info,
+  Pencil,
   TrendingUp,
 } from 'lucide-react';
 
@@ -18,12 +19,115 @@ import {
 } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ProgressBar } from '@/components/shared/progress-bar';
 import type { GoalPeriodInstance, GoalRange } from '@/interfaces';
-import { formatCurrencyCompact, formatPercent } from '@/lib/format';
+import { updateTenantGoal } from '@/app/actions/goals';
+import { formatCurrency, formatCurrencyCompact, formatPercent } from '@/lib/format';
 import { GoalEvolutionChart } from './goal-evolution-chart';
 import { goalStatusPresentation } from './goal-status';
+
+/** Extrai ano e mês (1–12) de um id de instância `month-AAAA-M` (M 0-indexado). */
+function parseMonthId(id: string): { year: number; month: number } | null {
+  const parts = id.split('-');
+  if (parts.length !== 3 || parts[0] !== 'month') return null;
+  const year = Number(parts[1]);
+  const monthIndex = Number(parts[2]);
+  if (Number.isNaN(year) || Number.isNaN(monthIndex)) return null;
+  return { year, month: monthIndex + 1 };
+}
+
+/** Meta da agência do mês — editável e persistida via API (PUT /goals/tenant). */
+function MonthTargetEditor({
+  label,
+  instanceId,
+  value,
+}: {
+  label: string;
+  instanceId: string;
+  value: number;
+}) {
+  const [editing, setEditing] = React.useState(false);
+  const [draft, setDraft] = React.useState(String(value));
+  const [display, setDisplay] = React.useState(value);
+  const [saving, setSaving] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
+
+  React.useEffect(() => {
+    setDisplay(value);
+    setDraft(String(value));
+  }, [value, instanceId]);
+
+  const ref = parseMonthId(instanceId);
+
+  async function save() {
+    const next = Number(draft) || 0;
+    setEditing(false);
+    if (!ref) return;
+    setDisplay(next);
+    setSaving(true);
+    setError(null);
+    const res = await updateTenantGoal(ref.year, ref.month, next);
+    setSaving(false);
+    if (!res.ok) {
+      setDisplay(value);
+      setError(res.error);
+    }
+  }
+
+  return (
+    <div className="space-y-0.5">
+      <p className="text-xs text-muted-foreground">{label}</p>
+      {editing ? (
+        <div className="flex items-center gap-1.5">
+          <div className="relative">
+            <span className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">
+              R$
+            </span>
+            <Input
+              type="number"
+              min={0}
+              step={1000}
+              value={draft}
+              autoFocus
+              onChange={(e) => setDraft(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') save();
+                if (e.key === 'Escape') setEditing(false);
+              }}
+              className="h-8 w-32 pl-7 tabular-nums"
+              aria-label={label}
+            />
+          </div>
+          <Button size="sm" className="h-8" onClick={save}>
+            Salvar
+          </Button>
+        </div>
+      ) : (
+        <button
+          type="button"
+          onClick={() => ref && setEditing(true)}
+          className="group inline-flex items-center gap-1.5 text-base font-semibold tabular-nums text-foreground transition-colors hover:text-primary"
+        >
+          {formatCurrencyCompact(display)}
+          {ref && (
+            <Pencil className="h-3.5 w-3.5 text-muted-foreground group-hover:text-primary" />
+          )}
+        </button>
+      )}
+      {saving ? (
+        <p className="text-[11px] text-muted-foreground">Salvando…</p>
+      ) : error ? (
+        <p className="text-[11px] text-destructive">{error}</p>
+      ) : (
+        <p className="text-[11px] text-muted-foreground">
+          {editing ? formatCurrency(Number(draft) || 0) : 'clique para editar'}
+        </p>
+      )}
+    </div>
+  );
+}
 
 interface GoalEvolutionCardProps {
   ranges: Record<GoalRange, GoalPeriodInstance[]>;
@@ -244,10 +348,18 @@ export function GoalEvolutionCard({ ranges }: GoalEvolutionCardProps) {
         </div>
 
         <div className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-4">
-          <SummaryStat
-            label={option.targetLabel}
-            value={formatCurrencyCompact(summary.monthlyTarget)}
-          />
+          {range === 'month' ? (
+            <MonthTargetEditor
+              label={option.targetLabel}
+              instanceId={instance.id}
+              value={summary.monthlyTarget}
+            />
+          ) : (
+            <SummaryStat
+              label={option.targetLabel}
+              value={formatCurrencyCompact(summary.monthlyTarget)}
+            />
+          )}
           <SummaryStat
             label="Realizado"
             value={formatCurrencyCompact(summary.realized)}

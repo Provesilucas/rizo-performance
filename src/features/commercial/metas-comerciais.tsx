@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ProgressBar } from '@/components/shared';
 import type { Salesperson } from '@/interfaces';
-import { useSalesGoals } from '@/hooks/use-sales-goals';
+import { updateSalespersonGoal } from '@/app/actions/goals';
 import { formatCurrency, formatCurrencyCompact, formatPercent } from '@/lib/format';
 
 function initials(name: string) {
@@ -86,20 +86,47 @@ function GoalEditor({
   );
 }
 
+/** Mês/ano de referência para gravar a meta (mês calendário corrente). */
+const REF = new Date();
+const REF_YEAR = REF.getFullYear();
+const REF_MONTH = REF.getMonth() + 1; // 1–12, como a API espera.
+const REF_LABEL = REF.toLocaleDateString('pt-BR', {
+  month: 'long',
+  year: 'numeric',
+});
+
 export function MetasComerciais({
   salespeople,
 }: {
   salespeople: Salesperson[];
 }) {
-  const defaults = React.useMemo(
-    () =>
-      Object.fromEntries(salespeople.map((s) => [s.id, s.monthlyGoal])) as Record<
-        string,
-        number
-      >,
-    [salespeople],
-  );
-  const { goals, setGoal } = useSalesGoals(defaults);
+  // Sobrescrita otimista: mostra o valor novo na hora, antes do servidor.
+  const [overrides, setOverrides] = React.useState<Record<string, number>>({});
+  const [savingId, setSavingId] = React.useState<string | null>(null);
+  const [error, setError] = React.useState<string | null>(null);
+
+  async function handleSave(person: Salesperson, next: number) {
+    setError(null);
+    setSavingId(person.id);
+    setOverrides((o) => ({ ...o, [person.id]: next }));
+
+    const res = await updateSalespersonGoal(
+      person.id,
+      REF_YEAR,
+      REF_MONTH,
+      next,
+    );
+
+    setSavingId(null);
+    if (!res.ok) {
+      setError(`${person.name}: ${res.error}`);
+      setOverrides((o) => {
+        const copy = { ...o };
+        delete copy[person.id];
+        return copy;
+      });
+    }
+  }
 
   // Top do mês: por contratos fechados (critério do painel), desempate por valor.
   const topId = React.useMemo(() => {
@@ -114,13 +141,18 @@ export function MetasComerciais({
     <Card>
       <CardHeader className="flex-row items-center justify-between border-b border-border/60">
         <CardTitle>Metas dos comerciais</CardTitle>
-        <span className="text-xs text-muted-foreground">
-          Clique na meta para editar
+        <span className="text-xs capitalize text-muted-foreground">
+          Meta de {REF_LABEL} · clique para editar
         </span>
       </CardHeader>
       <CardContent className="space-y-5 pt-6">
+        {error && (
+          <p className="rounded-md bg-destructive/10 px-3 py-2 text-xs text-destructive">
+            {error}
+          </p>
+        )}
         {salespeople.map((person) => {
-          const goal = goals[person.id] ?? person.monthlyGoal;
+          const goal = overrides[person.id] ?? person.monthlyGoal;
           const progress =
             goal > 0 ? (person.closedValueMonth / goal) * 100 : 0;
           const isTop = person.id === topId;
@@ -152,10 +184,12 @@ export function MetasComerciais({
                   </div>
                 </div>
                 <div className="flex flex-col items-end">
-                  <span className="text-xs text-muted-foreground">Meta</span>
+                  <span className="text-xs text-muted-foreground">
+                    {savingId === person.id ? 'Salvando…' : 'Meta'}
+                  </span>
                   <GoalEditor
                     value={goal}
-                    onSave={(next) => setGoal(person.id, next)}
+                    onSave={(next) => handleSave(person, next)}
                   />
                 </div>
               </div>
