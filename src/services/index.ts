@@ -46,12 +46,47 @@ export const commercialService = {
   },
 };
 
+const normalize = (name: string) =>
+  name
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .trim()
+    .toLowerCase();
+
+const isOthersBucket = (name: string) =>
+  ['outros', 'outras', 'others'].includes(normalize(name));
+
 export const financialService = {
   getData: async (period: PeriodRange = DEFAULT_PERIOD) => {
-    const result = await getDataProvider().getFinancialData(period);
-    const revenueByInfluencer = result.data.revenueByInfluencer.filter(
+    const provider = getDataProvider();
+    const [result, influencers] = await Promise.all([
+      provider.getFinancialData(period),
+      provider.getInfluencers(period).catch(() => null),
+    ]);
+
+    const fromFinancial = result.data.revenueByInfluencer.filter(
       (item) => !isHiddenInfluencer(item.name),
     );
+
+    // A API agrupa a cauda em "Outros". Para mostrar todos os
+    // influenciadores, montamos a lista a partir de /influencers (receita
+    // individual de cada um no período). Itens do financeiro que não
+    // existem nessa lista (ex.: hub externo) são mantidos. Se /influencers
+    // falhar, volta ao comportamento anterior.
+    let revenueByInfluencer = fromFinancial;
+    if (influencers && influencers.data.length) {
+      const all = influencers.data
+        .filter((i) => !isHiddenInfluencer(i.name) && i.revenue > 0)
+        .map((i) => ({ id: i.id, name: i.name, value: i.revenue }));
+      const known = new Set(all.map((i) => normalize(i.name)));
+      const extras = fromFinancial.filter(
+        (item) => !isOthersBucket(item.name) && !known.has(normalize(item.name)),
+      );
+      revenueByInfluencer = [...all, ...extras].sort(
+        (a, b) => b.value - a.value,
+      );
+    }
+
     return { ...result, data: { ...result.data, revenueByInfluencer } };
   },
 };

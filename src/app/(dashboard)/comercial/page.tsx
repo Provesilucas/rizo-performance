@@ -4,6 +4,7 @@ import { Filter, TrendingUp, Wallet } from 'lucide-react';
 import { SectionHeader, StatCard } from '@/components/shared';
 import { FunnelChart } from '@/features/commercial/funnel-chart';
 import { MetasComerciais } from '@/features/commercial/metas-comerciais';
+import { InternalExternalComparison } from '@/features/commercial/internal-external-comparison';
 import {
   TopComercialCard,
   resolveTopSeller,
@@ -66,6 +67,13 @@ async function CommercialContent({ period }: { period: PeriodRange }) {
         <MetasComerciais salespeople={data.salespeople} />
         {hasFunnel && <FunnelChart stages={data.funnel!} />}
       </div>
+
+      {data.externalHub.monthlyComparison &&
+        data.externalHub.monthlyComparison.length > 0 && (
+          <InternalExternalComparison
+            data={data.externalHub.monthlyComparison}
+          />
+        )}
 
       <SectionHeader
         title="Breakdown por comercial"

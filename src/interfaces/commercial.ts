@@ -67,6 +67,23 @@ export interface ExternalHubJob {
   value: number;
 }
 
+/** Divisão de uma métrica entre casting interno e hub externo. */
+export interface InternalExternalSplit {
+  internal: number;
+  external: number;
+}
+
+/**
+ * Comparação mês a mês casting interno × hub externo, nas duas métricas:
+ * comissão da agência e valor fechado bruto (mesmas definições do /financial).
+ */
+export interface ExternalHubMonthlyComparison {
+  label: string;
+  date: string;
+  agencyCommission: InternalExternalSplit;
+  grossClosed: InternalExternalSplit;
+}
+
 /**
  * Faturamento vindo de influenciadores fora do casting exclusivo da agência.
  * Aposta estratégica ("virada de chave") para a saúde financeira.
@@ -82,8 +99,15 @@ export interface ExternalHub {
   target: number;
   /** Crescimento vs. período anterior (%). */
   growthPercent: number;
+  /**
+   * Faturamento externo do período anterior (base do `growthPercent`).
+   * Quando 0, o `growthPercent` 0 significa "sem base", não crescimento nulo.
+   */
+  previousTotal?: number;
   /** Evolução mensal do faturamento externo. */
   monthly: TimeSeriesPoint[];
+  /** Comparação mês a mês interno × externo (comissão e bruto). */
+  monthlyComparison?: ExternalHubMonthlyComparison[];
   items: ExternalHubJob[];
 }
 

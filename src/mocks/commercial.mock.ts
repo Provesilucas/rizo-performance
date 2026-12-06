@@ -91,6 +91,7 @@ const externalHub: ExternalHub = {
   sharePercent: 11,
   target: 200_000,
   growthPercent: 34.5,
+  previousTotal: 110_000,
   monthly: [
     { label: 'Fev', date: '2026-02-01', value: 42_000 },
     { label: 'Mar', date: '2026-03-01', value: 58_000 },
@@ -98,6 +99,14 @@ const externalHub: ExternalHub = {
     { label: 'Mai', date: '2026-05-01', value: 95_000 },
     { label: 'Jun', date: '2026-06-01', value: 110_000 },
     { label: 'Jul', date: '2026-07-01', value: 148_000 },
+  ],
+  monthlyComparison: [
+    { label: 'Fev', date: '2026-02-01', agencyCommission: { internal: 54_000, external: 5_880 }, grossClosed: { internal: 360_000, external: 42_000 } },
+    { label: 'Mar', date: '2026-03-01', agencyCommission: { internal: 61_000, external: 8_120 }, grossClosed: { internal: 408_000, external: 58_000 } },
+    { label: 'Abr', date: '2026-04-01', agencyCommission: { internal: 58_000, external: 10_640 }, grossClosed: { internal: 390_000, external: 76_000 } },
+    { label: 'Mai', date: '2026-05-01', agencyCommission: { internal: 66_000, external: 13_300 }, grossClosed: { internal: 440_000, external: 95_000 } },
+    { label: 'Jun', date: '2026-06-01', agencyCommission: { internal: 70_000, external: 15_400 }, grossClosed: { internal: 470_000, external: 110_000 } },
+    { label: 'Jul', date: '2026-07-01', agencyCommission: { internal: 72_000, external: 20_720 }, grossClosed: { internal: 480_000, external: 148_000 } },
   ],
   items: [
     { handle: '@leofeck1', brand: 'PERNAMBUCANAS', value: 38_000 },
